@@ -1,3 +1,6 @@
+#[cfg(feature = "dev")]
+pub(crate) mod debug;
+
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet, hash_map::Entry},
@@ -521,6 +524,7 @@ impl DrumInputMapParser {
 }
 
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "dev", derive(Reflect), reflect(opaque))]
 pub struct DrumInputMap {
     note_to_triggers: HashMap<DrumNote, InputTriggerList>,
     trigger_to_note: HashMap<InputTrigger, DrumNote>,

@@ -1,3 +1,5 @@
+#[cfg(feature = "dev")]
+mod debug;
 pub mod input;
 
 use std::{borrow::Cow, io, path::PathBuf};
@@ -26,13 +28,11 @@ pub struct ConfigPlugin;
 
 impl Plugin for ConfigPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load_config).add_systems(
-            Update,
-            (
-                handle_load_config_task,
-                log_config.run_if(resource_exists_and_changed::<Config>),
-            ),
-        );
+        #[cfg(feature = "dev")]
+        app.add_plugins(debug::plugin);
+
+        app.add_systems(Startup, load_config)
+            .add_systems(Update, handle_load_config_task);
     }
 }
 
@@ -57,6 +57,7 @@ fn handle_load_config_task(mut commands: Commands, mut task: If<ResMut<LoadConfi
 }
 
 #[derive(Resource, Debug)]
+#[cfg_attr(feature = "dev", derive(Reflect))]
 pub struct Config {
     pub drum_input_map: DrumInputMap,
 }
@@ -137,23 +138,4 @@ fn entry_line(input: &str) -> IResult<&str, (&str, &str)> {
 
 trait SectionParser: Send {
     fn parse_entry<'a>(&mut self, key: &'a str, value: &'a str) -> Result<(), Cow<'a, str>>;
-}
-
-fn log_config(config: Res<Config>) {
-    use std::fmt::Write;
-    let mut s = String::new();
-
-    writeln!(&mut s, "Config:").unwrap();
-    writeln!(&mut s, "[DrumsKeyAssign]").unwrap();
-    for (note, _, _) in DrumInputMapParser::CONFIG_KEYS_AND_DEFAULTS {
-        let list = config.drum_input_map.trigger_list(note);
-        let list = list
-            .iter()
-            .map(|t| t.map_or_default(|t| t.in_game_display().to_string()))
-            .collect::<Vec<_>>()
-            .join(", ");
-        writeln!(&mut s, "{:?}={}", note, list).unwrap();
-    }
-
-    info!("{}", s);
 }
