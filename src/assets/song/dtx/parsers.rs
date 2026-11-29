@@ -196,12 +196,10 @@ impl TryFrom<u8> for Channel {
 
 /// Raw data describing unprocessed playback information of a chart, such as in which measure, which
 /// lane, when and what happens (e.g., BGM chip gets played, BPM changes, drum chip to be hit,
-/// etc.). The chart parser would process these [Object]s into chips for easy logic running during
-/// playback.
+/// etc.).
 ///
-/// Chips are playback events, making up a playable chart and describing processed information on
-/// what would happen during the chart, at some given point on the playback timeline
-/// (e.g., a sound chip associates the event with a sound, hittable or not).
+/// The chart parser would process these [Object]s into chips for easy logic running during
+/// playback.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Object {
     pub measure: u16,

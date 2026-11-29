@@ -2,6 +2,7 @@ mod assets;
 #[cfg(feature = "dev")]
 mod debug;
 mod gameplay;
+mod input;
 mod menu;
 
 use bevy::prelude::*;
@@ -9,6 +10,7 @@ use bevy::prelude::*;
 use crate::{
     assets::{config::ConfigPlugin, song::SongScanPlugin},
     gameplay::GameplayPlugin,
+    input::InputPlugin,
     menu::song_select::SongSelectPlugin,
 };
 
@@ -23,6 +25,7 @@ impl Plugin for AppPlugin {
 
         app.add_plugins((
             ConfigPlugin,
+            InputPlugin,
             SongScanPlugin,
             SongSelectPlugin,
             GameplayPlugin,

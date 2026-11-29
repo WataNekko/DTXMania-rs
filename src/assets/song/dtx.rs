@@ -58,10 +58,24 @@ pub async fn load_dtx_chart(
     Ok(chart)
 }
 
+/// Playback events, making up a playable chart and describing processed information on what would
+/// happen during the chart, at some given point on the playback timeline (e.g., a sound chip
+/// associates the event with a sound, hittable or not).
+pub trait Chip {
+    /// Get the playback time of the chip.
+    fn time(&self) -> DurationSeconds;
+}
+
 #[derive(Debug, Clone, Reflect)]
 pub struct SoundChip {
     pub time: DurationSeconds,
     pub audio: Handle<AudioSample>,
+}
+
+impl Chip for SoundChip {
+    fn time(&self) -> DurationSeconds {
+        self.time
+    }
 }
 
 #[derive(Debug, Clone, Reflect)]
