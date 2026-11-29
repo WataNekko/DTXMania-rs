@@ -1,6 +1,7 @@
 #[cfg(feature = "dev")]
 mod debug;
 pub mod input;
+pub mod judgement;
 
 use std::{borrow::Cow, io, path::PathBuf};
 
@@ -20,7 +21,10 @@ use nom::{
 use utils::encoding::AsyncBufReadEncodingExt;
 
 use crate::assets::{
-    config::input::{DrumInputMap, DrumInputMapParser},
+    config::{
+        input::{DrumInputMap, DrumInputMapParser},
+        judgement::{JudgementWindowConfig, JudgementWindowConfigParser},
+    },
     get_base_path,
 };
 
@@ -59,10 +63,12 @@ fn handle_load_config_task(mut commands: Commands, mut task: If<ResMut<LoadConfi
 #[derive(Resource, Debug)]
 #[cfg_attr(feature = "dev", derive(Reflect))]
 pub struct Config {
+    pub judge_window: JudgementWindowConfig,
     pub drum_input_map: DrumInputMap,
 }
 
 async fn load_config_async(path: PathBuf) -> Config {
+    let mut judge_window_parser = JudgementWindowConfigParser::default();
     let mut drum_input_map_parser = DrumInputMapParser::new();
 
     match File::open(path).await {
@@ -89,6 +95,7 @@ async fn load_config_async(path: PathBuf) -> Config {
                 if input.is_empty() || comment_line(input).is_ok() {
                 } else if let Ok((_, section)) = section_header(input) {
                     section_parser = match section {
+                        "HitRange" => Some(&mut judge_window_parser),
                         "DrumsKeyAssign" => Some(&mut drum_input_map_parser),
                         _ => {
                             warn!("Ignoring unknown section: [{}]", section);
@@ -113,6 +120,7 @@ async fn load_config_async(path: PathBuf) -> Config {
     }
 
     Config {
+        judge_window: judge_window_parser.finalize(),
         drum_input_map: drum_input_map_parser.finalize(),
     }
 }

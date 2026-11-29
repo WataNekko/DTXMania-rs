@@ -1,3 +1,5 @@
+use std::any::Any;
+
 use bevy::app::App;
 use bevy_inspector_egui::{
     egui,
@@ -5,12 +7,14 @@ use bevy_inspector_egui::{
     quick::ResourceInspectorPlugin,
     reflect_inspector::InspectorUi,
 };
+use debug_utils::{ui_for_enum_map, ui_for_enum_map_readonly};
 
 use super::*;
-use crate::debug::inspector_toggled;
+use crate::{assets::config::judgement::JudgementWindow, debug::inspector_toggled};
 
 pub fn plugin(app: &mut App) {
     app.register_type_data::<DrumInputMap, InspectorEguiImpl>()
+        .register_type_data::<JudgementWindow, InspectorEguiImpl>()
         .add_plugins((ResourceInspectorPlugin::<Config>::default().run_if(inspector_toggled()),));
 }
 
@@ -52,5 +56,27 @@ impl InspectorPrimitive for DrumInputMap {
                 ui.end_row();
             }
         });
+    }
+}
+
+impl InspectorPrimitive for JudgementWindow {
+    fn ui(
+        &mut self,
+        ui: &mut egui::Ui,
+        options: &dyn Any,
+        id: egui::Id,
+        mut env: InspectorUi<'_, '_>,
+    ) -> bool {
+        ui_for_enum_map(&mut self.0, ui, id, options, &mut env)
+    }
+
+    fn ui_readonly(
+        &self,
+        ui: &mut egui::Ui,
+        options: &dyn Any,
+        id: egui::Id,
+        mut env: InspectorUi<'_, '_>,
+    ) {
+        ui_for_enum_map_readonly(&self.0, ui, id, options, &mut env);
     }
 }
