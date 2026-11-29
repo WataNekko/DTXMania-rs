@@ -15,9 +15,9 @@ pub enum Judgement {
     Poor,
 }
 
-#[derive(Debug, Deref, DerefMut)]
+#[derive(Debug, Deref)]
 #[cfg_attr(feature = "dev", derive(Clone, Reflect), reflect(opaque))]
-pub struct JudgementWindow(pub EnumMap<Judgement, DurationSeconds>);
+pub struct JudgementWindow(pub(super) EnumMap<Judgement, DurationSeconds>);
 
 impl Default for JudgementWindow {
     fn default() -> Self {
@@ -31,7 +31,9 @@ impl Default for JudgementWindow {
 }
 
 impl JudgementWindow {
-    /// Returns [Some(judgement)] based on the judgement window, or [None] if outside the window.
+    const MAX_BOUND_MS_VALUE: u16 = 999;
+
+    /// Returns [Some(judgement)] based on the judgement bounds, or [None] if outside the window.
     pub fn judge(&self, distance: DurationSeconds) -> Option<Judgement> {
         self.0
             .iter()
@@ -91,10 +93,15 @@ impl SectionParser for JudgementWindowConfigParser {
             _ => return Err("Unknown key".into()),
         };
 
-        let bound_ms: u32 = value.parse().map_err(|_| "Invalid bound value")?;
+        let bound_ms: u16 = value
+            .parse()
+            .ok()
+            .filter(|&bound_ms| bound_ms <= JudgementWindow::MAX_BOUND_MS_VALUE)
+            .ok_or("Invalid bound value")?;
+
         let bound_sec = bound_ms as f64 * 0.001;
 
-        judge_window[judgement] = bound_sec.into();
+        judge_window.0[judgement] = bound_sec.into();
 
         Ok(())
     }
